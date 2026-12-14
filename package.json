@@ -3,7 +3,9 @@
   "private": true,
   "version": "0.2.0",
   "type": "module",
-  "engines": { "node": ">=20.19.0" },
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "scripts": {
     "dev": "vite",
     "dev:api": "tsx watch server/index.ts",
@@ -24,7 +26,8 @@
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "recharts": "^2.15.4",
-    "zod": "^4.1.12"
+    "zod": "^4.1.12",
+    "dotenv": "^16.6.1"
   },
   "devDependencies": {
     "@neon/config": "^1.13.0",
