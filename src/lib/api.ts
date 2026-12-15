@@ -3,10 +3,10 @@ import { authClient } from "./auth";
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!authClient) throw new Error("Configure o Neon Auth para continuar.");
 
-  // Use the documented Managed Auth client method instead of calling an
-  // undocumented endpoint or accessing an untyped client method.
-  const { data, error } = await authClient.token();
-  const token = data?.token;
+  // @neon/auth 0.8.2 injects the signed JWT into session.token after auth
+  // responses; this is also the source used by the SDK's internal getJWTToken().
+  const { data, error } = await authClient.getSession();
+  const token = data?.session?.token;
   if (error || !token) throw new Error("Sua sessão expirou. Entre novamente.");
 
   const response = await fetch(path, {
