@@ -2,13 +2,13 @@ import { authClient } from "./auth";
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!authClient) throw new Error("Configure o Neon Auth para continuar.");
-  const { data, error } = await authClient.token();
-  if (error || !data?.token) throw new Error("Sua sessão expirou. Entre novamente.");
+  const token = await authClient.getJWTToken();
+  if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
   const response = await fetch(path, {
     ...init,
     headers: {
       "Content-Type": "application/json",
-      Authorization: `Bearer ${data.token}`,
+      Authorization: `Bearer ${token}`,
       ...init.headers,
     },
   });
