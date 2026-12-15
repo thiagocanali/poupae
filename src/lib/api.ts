@@ -1,9 +1,19 @@
-import { authClient } from "./auth";
+import { authClient, authUrl } from "./auth";
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  if (!authClient) throw new Error("Configure o Neon Auth para continuar.");
-  const token = await authClient.getJWTToken();
+  if (!authClient || !authUrl) throw new Error("Configure o Neon Auth para continuar.");
+
+  // Neon Auth exposes the short-lived JWT through its /token endpoint.
+  // The session cookie is HttpOnly and must be sent with credentials.
+  const tokenResponse = await fetch(`${authUrl.replace(/\\/$/, "")}/token`, {
+    credentials: "include",
+    headers: { Accept: "application/json" },
+  });
+  if (!tokenResponse.ok) throw new Error("Sua sessão expirou. Entre novamente.");
+  const tokenPayload = (await tokenResponse.json()) as { token?: string };
+  const token = tokenPayload.token;
   if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
+
   const response = await fetch(path, {
     ...init,
     headers: {
