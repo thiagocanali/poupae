@@ -71,12 +71,12 @@ test("accepts Bearer scheme case-insensitively", async () => {
 test("accepts outer whitespace and multiple spaces or tabs between scheme and token", async () => {
   const jwt = await token();
   assert.equal(await verifyBearerToken(`  Bearer  ${jwt}  `, jwks, ISSUER), USER_ID);
-  assert.equal(await verifyBearerToken(`Bearer\\t\\t${jwt}`, jwks, ISSUER), USER_ID);
-  assert.equal(await verifyBearerToken(` \\tbEaReR \\t ${jwt} \\t`, jwks, ISSUER), USER_ID);
+  assert.equal(await verifyBearerToken(`Bearer\t\t${jwt}`, jwks, ISSUER), USER_ID);
+  assert.equal(await verifyBearerToken(` \tbEaReR \t ${jwt} \t`, jwks, ISSUER), USER_ID);
 });
 
 test("rejects empty headers, missing token, other schemes, and embedded token whitespace", async () => {
-  for (const header of [undefined, "", "   ", "Bearer", "Bearer ", "Bearer\\t ", "Basic abc", "Token abc"]) {
+  for (const header of [undefined, "", "   ", "Bearer", "Bearer ", "Bearer\t ", "Basic abc", "Token abc"]) {
     await assert.rejects(() => verifyBearerToken(header, jwks, ISSUER), /authentication required/);
   }
   const jwt = await token();

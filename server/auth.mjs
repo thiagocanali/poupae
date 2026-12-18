@@ -6,7 +6,7 @@ export function getNeonAuthIssuer(baseUrl) {
 
 export async function verifyBearerToken(authorization, jwks, issuer) {
   const match = typeof authorization === "string"
-    ? /^Bearer[ \t]+(\\S+)$/i.exec(authorization.trim())
+    ? /^Bearer[ \t]+(\S+)$/i.exec(authorization.trim())
     : null;
 
   if (!match) {
