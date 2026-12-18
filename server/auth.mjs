@@ -5,12 +5,15 @@ export function getNeonAuthIssuer(baseUrl) {
 }
 
 export async function verifyBearerToken(authorization, jwks, issuer) {
-  if (typeof authorization !== "string" || !authorization.startsWith("Bearer ")) {
+  const match = typeof authorization === "string"
+    ? /^Bearer[ \t]+(\\S+)$/i.exec(authorization.trim())
+    : null;
+
+  if (!match) {
     throw new Error("authentication required");
   }
-  const token = authorization.slice(7);
-  if (!token) throw new Error("authentication required");
-  const { payload } = await jwtVerify(token, jwks, { issuer });
+
+  const { payload } = await jwtVerify(match[1], jwks, { issuer });
   if (typeof payload.sub !== "string" || !payload.sub) {
     throw new Error("missing subject");
   }

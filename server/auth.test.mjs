@@ -42,8 +42,9 @@ after(async () => {
   if (server) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 });
 
-async function token({ key = privateKey, issuer = ISSUER, sub = USER_ID, exp = now + 60, includeSub = true, aud } = {}) {
-  const claims = { iat: now, exp };
+async function token({ key = privateKey, issuer = ISSUER, sub = USER_ID, exp = now + 60, iat = now, nbf, includeSub = true, aud } = {}) {
+  const claims = { iat, exp };
+  if (nbf !== undefined) claims.nbf = nbf;
   if (includeSub) claims.sub = sub;
   if (aud !== undefined) claims.aud = aud;
   return new SignJWT(claims)
@@ -61,6 +62,27 @@ test("accepts a valid Neon-style RS256 JWT without an undocumented audience clai
   assert.equal(await verifyBearerToken(`Bearer ${jwt}`, jwks, ISSUER), USER_ID);
 });
 
+test("accepts Bearer scheme case-insensitively", async () => {
+  const jwt = await token();
+  assert.equal(await verifyBearerToken(`bearer ${jwt}`, jwks, ISSUER), USER_ID);
+  assert.equal(await verifyBearerToken(`bEaReR ${jwt}`, jwks, ISSUER), USER_ID);
+});
+
+test("accepts outer whitespace and multiple spaces or tabs between scheme and token", async () => {
+  const jwt = await token();
+  assert.equal(await verifyBearerToken(`  Bearer  ${jwt}  `, jwks, ISSUER), USER_ID);
+  assert.equal(await verifyBearerToken(`Bearer\\t\\t${jwt}`, jwks, ISSUER), USER_ID);
+  assert.equal(await verifyBearerToken(` \\tbEaReR \\t ${jwt} \\t`, jwks, ISSUER), USER_ID);
+});
+
+test("rejects empty headers, missing token, other schemes, and embedded token whitespace", async () => {
+  for (const header of [undefined, "", "   ", "Bearer", "Bearer ", "Bearer\\t ", "Basic abc", "Token abc"]) {
+    await assert.rejects(() => verifyBearerToken(header, jwks, ISSUER), /authentication required/);
+  }
+  const jwt = await token();
+  await assert.rejects(() => verifyBearerToken(`Bearer ${jwt} extra`, jwks, ISSUER), /authentication required/);
+});
+
 test("rejects an invalid signature", async () => {
   const jwt = await token({ key: otherPrivateKey });
   await assert.rejects(() => verifyBearerToken(`Bearer ${jwt}`, jwks, ISSUER));
@@ -76,6 +98,16 @@ test("rejects an expired token", async () => {
   await assert.rejects(() => verifyBearerToken(`Bearer ${jwt}`, jwks, ISSUER));
 });
 
+test("rejects a token whose nbf is in the future", async () => {
+  const jwt = await token({ nbf: now + 60 });
+  await assert.rejects(() => verifyBearerToken(`Bearer ${jwt}`, jwks, ISSUER));
+});
+
+test("rejects an invalid iat claim type", async () => {
+  const jwt = await token({ iat: "not-a-number" });
+  await assert.rejects(() => verifyBearerToken(`Bearer ${jwt}`, jwks, ISSUER));
+});
+
 test("rejects a missing sub claim", async () => {
   const jwt = await token({ includeSub: false });
   await assert.rejects(() => verifyBearerToken(`Bearer ${jwt}`, jwks, ISSUER), /missing subject/);
@@ -83,11 +115,6 @@ test("rejects a missing sub claim", async () => {
 
 test("rejects a malformed JWT", async () => {
   await assert.rejects(() => verifyBearerToken("Bearer not.a.jwt", jwks, ISSUER));
-});
-
-test("rejects a missing Bearer header", async () => {
-  await assert.rejects(() => verifyBearerToken(undefined, jwks, ISSUER), /authentication required/);
-  await assert.rejects(() => verifyBearerToken("Basic abc", jwks, ISSUER), /authentication required/);
 });
 
 test("client-supplied userId cannot override the verified JWT subject", () => {
