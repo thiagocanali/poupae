@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Expense {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String   @db.VarChar(160)
+  amountCents BigInt
+  category    String   @db.VarChar(80)
+  dueDate     DateTime @db.Date
+  status      String   @default("pending") @db.VarChar(12)
+  paidAt      DateTime? @db.Date
+  recurring   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, dueDate])
+  @@index([userId, status])
+}
+
+model Income {
+  id          String   @id @default(cuid())
+  userId      String
+  title       String   @db.VarChar(160)
+  amountCents BigInt
+  receivedAt  DateTime @db.Date
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([userId, receivedAt])
+}
+
+model Goal {
+  id            String   @id @default(cuid())
+  userId        String
+  title         String   @db.VarChar(160)
+  targetCents   BigInt
+  currentCents  BigInt   @default(0)
+  targetDate    DateTime? @db.Date
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([userId, targetDate])
+}
+
+model MonthlySnapshot {
+  id             String   @id @default(cuid())
+  userId         String
+  competence     String   @db.VarChar(7)
+  incomeCents    BigInt
+  expenseCents   BigInt
+  paidCents      BigInt
+  pendingCents   BigInt
+  balanceCents   BigInt
+  closedAt       DateTime @default(now())
+
+  @@unique([userId, competence])
+}
