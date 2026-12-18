@@ -2,7 +2,8 @@ import "dotenv/config";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import { PrismaClient } from "@prisma/client";
-import { createRemoteJWKSet, jwtVerify } from "jose";
+import { createRemoteJWKSet } from "jose";
+import { getNeonAuthIssuer, verifyBearerToken, withAuthenticatedOwner } from "./auth.mjs";
 import { z } from "zod";
 
 const app = Fastify({ logger: true });
@@ -13,6 +14,7 @@ const jwksUrl = process.env.NEON_AUTH_JWKS_URL;
 if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required");
 if (!authBaseUrl || !jwksUrl) throw new Error("NEON_AUTH_BASE_URL and NEON_AUTH_JWKS_URL are required");
 const jwks = createRemoteJWKSet(new URL(jwksUrl));
+const authIssuer = getNeonAuthIssuer(authBaseUrl);
 
 await app.register(cors, {
   origin: (process.env.APP_ORIGIN ?? "http://localhost:5173").split(","),
@@ -22,12 +24,8 @@ await app.register(cors, {
 app.decorateRequest("userId", "");
 app.addHook("preHandler", async (request, reply) => {
   if (request.url === "/health") return;
-  const header = request.headers.authorization;
-  if (!header?.startsWith("Bearer ")) return reply.code(401).send({ error: "Não autenticado." });
   try {
-    const { payload } = await jwtVerify(header.slice(7), jwks, { issuer: authBaseUrl });
-    if (typeof payload.sub !== "string" || !payload.sub) throw new Error("Missing subject");
-    request.userId = payload.sub;
+    request.userId = await verifyBearerToken(request.headers.authorization, jwks, authIssuer);
   } catch {
     return reply.code(401).send({ error: "Sessão inválida ou expirada." });
   }
@@ -75,7 +73,7 @@ app.get("/api/expenses", async (request, reply) => {
 app.post("/api/expenses", async (request, reply) => {
   const parsed = expenseInput.safeParse(request.body);
   if (!parsed.success) return reply.code(400).send({ error: "Dados da despesa inválidos." });
-  const row = await prisma.expense.create({ data: { ...parsed.data, userId: request.userId, amountCents: BigInt(parsed.data.amountCents), dueDate: new Date(parsed.data.dueDate) } });
+  const row = await prisma.expense.create({ data: withAuthenticatedOwner({ ...parsed.data, amountCents: BigInt(parsed.data.amountCents), dueDate: new Date(parsed.data.dueDate) }, request.userId) });
   return reply.code(201).send(asExpense(row));
 });
 
@@ -105,7 +103,7 @@ app.get("/api/incomes", async (request, reply) => {
 app.post("/api/incomes", async (request, reply) => {
   const parsed = incomeInput.safeParse(request.body);
   if (!parsed.success) return reply.code(400).send({ error: "Dados da receita inválidos." });
-  const row = await prisma.income.create({ data: { ...parsed.data, userId: request.userId, amountCents: BigInt(parsed.data.amountCents), receivedAt: new Date(parsed.data.receivedAt) } });
+  const row = await prisma.income.create({ data: withAuthenticatedOwner({ ...parsed.data, amountCents: BigInt(parsed.data.amountCents), receivedAt: new Date(parsed.data.receivedAt) }, request.userId) });
   return reply.code(201).send(asIncome(row));
 });
 
