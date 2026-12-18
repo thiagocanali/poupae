@@ -15,10 +15,8 @@ let jwksUrl;
 let now;
 
 before(async () => {
-  ({ privateKey } = await generateKeyPair("RS256"));
   ({ privateKey: otherPrivateKey } = await generateKeyPair("RS256"));
-  const publicJwk = await exportJWK((await generateKeyPair("RS256")).publicKey);
-  // Export the public half corresponding to the signing key used by valid tokens.
+  // The JWKS publishes only the public half of the signing key.
   const pair = await generateKeyPair("RS256");
   privateKey = pair.privateKey;
   const jwk = await exportJWK(pair.publicKey);
@@ -38,7 +36,6 @@ before(async () => {
   jwksUrl = `http://127.0.0.1:${address.port}/.well-known/jwks.json`;
   jwks = createRemoteJWKSet(new URL(jwksUrl));
   now = Math.floor(Date.now() / 1000);
-  assert.equal(publicJwk.kty, "RSA");
 });
 
 after(async () => {
