@@ -19,7 +19,7 @@ function allowedOrigins() {
   return [...origins];
 }
 
-const dateSchema = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/);
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const moneySchema = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const expenseInput = z.object({
   title: z.string().trim().min(1).max(160),
