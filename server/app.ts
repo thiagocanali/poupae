@@ -19,7 +19,7 @@ function allowedOrigins() {
   return [...origins];
 }
 
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const dateSchema = z.string().regex(/^\\d{4}-\\d{2}-\\d{2}$/);
 const moneySchema = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 const expenseInput = z.object({
   title: z.string().trim().min(1).max(160),
@@ -63,7 +63,8 @@ async function createApp(): Promise<FastifyInstance> {
 
   app.decorateRequest("userId", "");
   app.addHook("preHandler", async (request, reply) => {
-    if (request.url === "/health") return;
+    const pathname = request.url.split("?")[0];
+    if (pathname === "/health" || pathname === "/api/health") return;
     try {
       request.userId = await verifyBearerToken(request.headers.authorization, jwks, authIssuer);
     } catch {
@@ -71,7 +72,9 @@ async function createApp(): Promise<FastifyInstance> {
     }
   });
 
-  app.get("/health", async () => ({ status: "ok", service: "poupae-api" }));
+  const healthHandler = async () => ({ status: "ok", service: "poupae-api" });
+  app.get("/health", healthHandler);
+  app.get("/api/health", healthHandler);
 
   app.get("/api/expenses", async (request, reply) => {
     const parsed = rangeSchema.safeParse(request.query);
