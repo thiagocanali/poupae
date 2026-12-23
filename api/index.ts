@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { getApp } from "../server/app.js";
 
-function normalizeUrl(url: string) {
+export function normalizeUrl(url: string) {
   const [path = "/", query] = url.split("?");
   const normalizedPath = path.startsWith("/api/") || path === "/api" || path === "/health" ? path : path === "/" ? "/health" : `/api${path}`;
   return query ? `${normalizedPath}?${query}` : normalizedPath;
