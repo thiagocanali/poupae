@@ -3,6 +3,7 @@
   "private": true,
   "version": "0.2.0",
   "type": "module",
+  "packageManager": "pnpm@9.15.9",
   "engines": {
     "node": ">=20.19.0"
   },
@@ -15,7 +16,8 @@
     "typecheck": "tsc -b && tsc -p tsconfig.server.json --noEmit",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy",
-    "test:auth": "node --test server/auth.test.mjs"
+    "test:auth": "node --test server/auth.test.mjs",
+    "test:api": "pnpm run build:api && node --test server/app.test.mjs"
   },
   "dependencies": {
     "@fastify/cors": "^11.1.0",
