@@ -9,8 +9,8 @@
   "scripts": {
     "dev": "vite",
     "dev:api": "tsx watch server/index.ts",
-    "build": "tsc -b && vite build",
-    "build:api": "tsc -p tsconfig.server.json",
+    "build": "prisma generate && tsc -b && vite build",
+    "build:api": "tsc -p tsconfig.server.json && cp server/auth.mjs dist-server/server/auth.mjs",
     "preview": "vite preview",
     "typecheck": "tsc -b && tsc -p tsconfig.server.json --noEmit",
     "db:generate": "prisma generate",
